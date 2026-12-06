@@ -1,0 +1,33 @@
+# ROS 2 / colcon build artifacts
+build/
+install/
+log/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# C++ / CMake artifacts
+*.o
+*.so
+*.a
+CMakeFiles/
+CMakeCache.txt
+
+# Editor & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Runtime database & rosbag artifacts
+*.db3
+*.sqlite
+*.sqlite3
+*.bag

@@ -19,7 +19,7 @@ setup(
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [
-            'Arjuna_Controller = arjuna_controller.Arjuna_Controller:run_arjuna'
+            'arjuna_controller = arjuna_controller.controller_node:run_arjuna'
         ],
     },
 )

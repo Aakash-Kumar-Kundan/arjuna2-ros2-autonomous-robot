@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CycloneDDS xmlns="https://cdds.io/config" 
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+            xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+    <Domain id="any">
+        <General>
+            <!-- Bind to the specific static IP address or network interface (e.g., 192.168.1.100 or wlp3s0) -->
+            <!-- Set this to the static IP of THIS machine (e.g., 192.168.1.100 on Robot 1, 192.168.1.101 on Robot 2) -->
+            <NetworkInterfaceAddress>192.168.1.100</NetworkInterfaceAddress>
+            
+            <!-- Force unicast: disable multicast to eliminate dependency on router multicast permissions -->
+            <AllowMulticast>false</AllowMulticast>
+            <EnableMulticastTransfer>false</EnableMulticastTransfer>
+        </General>
+        <Discovery>
+            <!-- Unicast Peer list: List the static IP addresses of all machines in the fleet -->
+            <Peers>
+                <Peer address="192.168.1.100"/> <!-- Robot 1 (Jetson 1) Static IP -->
+                <Peer address="192.168.1.101"/> <!-- Robot 2 (Jetson 2) Static IP -->
+                <Peer address="192.168.1.50"/>  <!-- Base Station / Operator PC Static IP (optional) -->
+            </Peers>
+            <ParticipantIndex>auto</ParticipantIndex>
+        </Discovery>
+    </Domain>
+</CycloneDDS>

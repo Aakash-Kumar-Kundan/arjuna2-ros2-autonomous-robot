@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Arjuna2 ROS 2 Autonomous Mobile Robot Platform">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#0B132B"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <radialGradient id="lidarGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Background & Subtle Engineering Grid -->
+  <rect width="1200" height="320" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)" opacity="0.55"/>
+  <rect x="1.5" y="1.5" width="1197" height="317" rx="15" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Top Accent Bar -->
+  <rect x="48" y="36" width="84" height="4" rx="2" fill="url(#accentGrad)"/>
+
+  <!-- Left Content -->
+  <text x="48" y="72" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#38BDF8">
+    ROS 2 HUMBLE  •  AMR STACK  •  NEWRRO TECH
+  </text>
+
+  <text x="48" y="138" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="60" font-weight="800" fill="#F8FAFC" letter-spacing="-1">
+    ARJUNA <tspan fill="url(#accentGrad)">2.0</tspan>
+  </text>
+
+  <text x="48" y="178" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" font-weight="400" fill="#94A3B8">
+    Production-Grade Autonomous Ground Robot &amp; Multi-Robot Fleet Workspace
+  </text>
+
+  <!-- Feature Pills inside Banner -->
+  <g transform="translate(48, 212)" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="176" height="32" rx="8" fill="#111C33" stroke="#1E3A5F"/>
+    <text x="88" y="21" text-anchor="middle" fill="#7DD3FC">Differential &amp; Mecanum</text>
+
+    <rect x="188" y="0" width="144" height="32" rx="8" fill="#111C33" stroke="#1E3A5F"/>
+    <text x="260" y="21" text-anchor="middle" fill="#6EE7B7">EKF + SLAM + Nav2</text>
+
+    <rect x="344" y="0" width="154" height="32" rx="8" fill="#111C33" stroke="#1E3A5F"/>
+    <text x="421" y="21" text-anchor="middle" fill="#A5B4FC">8 Custom Planners</text>
+
+    <rect x="510" y="0" width="156" height="32" rx="8" fill="#111C33" stroke="#1E3A5F"/>
+    <text x="588" y="21" text-anchor="middle" fill="#FDE68A">Multi-Robot Fleet</text>
+  </g>
+
+  <text x="48" y="282" font-family="Consolas, Monaco, monospace" font-size="13" fill="#64748B">
+    colcon build --symlink-install  |  ros2 launch arjuna arjuna.launch.py mode:=nav
+  </text>
+
+  <!-- Right Side: Stylized LiDAR Radar & Robot Chassis Graphic -->
+  <g transform="translate(975, 160)">
+    <circle cx="0" cy="0" r="135" fill="url(#lidarGlow)"/>
+    <circle cx="0" cy="0" r="118" fill="none" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <circle cx="0" cy="0" r="88" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="56" fill="none" stroke="#0EA5E9" stroke-width="1.5" stroke-opacity="0.45"/>
+
+    <!-- LiDAR Sweep Sector -->
+    <path d="M 0 0 L 84 -84 A 118 118 0 0 1 118 0 Z" fill="#22D3EE" fill-opacity="0.14"/>
+    <line x1="0" y1="0" x2="84" y2="-84" stroke="#22D3EE" stroke-width="2" stroke-opacity="0.8"/>
+
+    <!-- Detected Scan Points -->
+    <circle cx="72" cy="-54" r="4" fill="#34D399"/>
+    <circle cx="88" cy="-28" r="4" fill="#34D399"/>
+    <circle cx="96" cy="-8" r="3.5" fill="#22D3EE"/>
+    <circle cx="-68" cy="-42" r="3.5" fill="#38BDF8" opacity="0.7"/>
+    <circle cx="-78" cy="36" r="3.5" fill="#38BDF8" opacity="0.7"/>
+    <circle cx="48" cy="72" r="3.5" fill="#38BDF8" opacity="0.7"/>
+
+    <!-- Robot Chassis -->
+    <rect x="-32" y="-24" width="64" height="48" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+    <!-- Mecanum / Drive Wheels -->
+    <rect x="-26" y="-32" width="18" height="7" rx="3" fill="#34D399"/>
+    <rect x="8" y="-32" width="18" height="7" rx="3" fill="#34D399"/>
+    <rect x="-26" y="25" width="18" height="7" rx="3" fill="#34D399"/>
+    <rect x="8" y="25" width="18" height="7" rx="3" fill="#34D399"/>
+    <!-- LiDAR Turret -->
+    <circle cx="0" cy="0" r="12" fill="#1E293B" stroke="#22D3EE" stroke-width="2"/>
+    <circle cx="0" cy="0" r="4.5" fill="#22D3EE"/>
+    <!-- Forward Heading Arrow -->
+    <polygon points="32,0 22,-6 22,6" fill="#38BDF8"/>
+  </g>
+</svg>

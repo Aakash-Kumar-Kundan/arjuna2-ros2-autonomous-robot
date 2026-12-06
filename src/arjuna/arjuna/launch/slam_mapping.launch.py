@@ -4,11 +4,16 @@ SLAM Mapping with IMU Fusion
 Wheel odometry + IMU → robot_localization → fused output for better mapping
 """
 
+import os
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument, RegisterEventHandler, EmitEvent, OpaqueFunction
+from launch.event_handlers import OnProcessExit
+from launch.events import Shutdown
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
     
@@ -20,29 +25,97 @@ def generate_launch_description():
         description='LIDAR serial port'
     )
     
-    rviz_config = PathJoinSubstitution([
-        arjuna_slam_share,
-        'rviz',
-        'slam.rviz'
-    ])
+    map_posegraph_arg = DeclareLaunchArgument(
+        'map_posegraph',
+        default_value='',
+        description='Path to existing posegraph file prefix (without extension) for lifelong SLAM'
+    )
+
+
+    
+
+
+    # Find the active workspace path dynamically
+    ws_base = '/root/arjuna_ros2/arjuna2_ws'
+    for path in ['/home/hacker/arjuna2_ws', '/root/arjuna_ros2/arjuna2_ws']:
+        if os.path.exists(path):
+            ws_base = path
+            break
+
+    pkg_arjuna = get_package_share_directory('arjuna')
+    rviz_config_path = os.path.join(pkg_arjuna, 'rviz', 'arjuna.rviz')
+    if not os.path.exists(rviz_config_path):
+        alt_rviz_paths = [
+            os.path.join(ws_base, 'src/arjuna/rviz/arjuna.rviz'),
+            os.path.join(ws_base, 'src/arjuna/arjuna/rviz/arjuna.rviz'),
+            os.path.join(ws_base, 'install/arjuna/share/arjuna/rviz/arjuna.rviz')
+        ]
+        for path in alt_rviz_paths:
+            if os.path.exists(path):
+                rviz_config_path = path
+                break
+
+    pkg_arjuna_description = get_package_share_directory('arjuna_description')
+    urdf_file = os.path.join(pkg_arjuna_description, 'urdf', 'arjuna.urdf')
+    if not os.path.exists(urdf_file):
+        urdf_file = os.path.join(ws_base, 'src/arjuna_description/urdf/arjuna.urdf')
+        
+    robot_description = ParameterValue(
+        Command(['cat ', urdf_file]),
+        value_type=str
+    )
+
+    # Robot State Publisher Node
+    robot_state_publisher_node = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        name='robot_state_publisher',
+        output='screen',
+        parameters=[{
+            'robot_description': robot_description,
+            'use_sim_time': False
+        }]
+    )
+
+    # Joint State Publisher Node
+    joint_state_publisher_node = Node(
+        package='joint_state_publisher',
+        executable='joint_state_publisher',
+        name='joint_state_publisher',
+        parameters=[{
+            'robot_description': robot_description,
+            'use_sim_time': False
+        }]
+    )
+
+    # RViz Node
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        arguments=['-d', rviz_config_path] if os.path.exists(rviz_config_path) else [],
+        output='screen'
+    )
     
     return LaunchDescription([
         serial_port_arg,
+        map_posegraph_arg,
+
         
         # ========== SENSOR LAYER ==========
         
-        # Motor Encoder Publisher
+        # Motor Driver & Encoder Publisher Node
         Node(
             package='motor_ops',
-            executable='Arjuna_Ticks_Pub',
-            name='Arjuna_Ticks_Pub',
+            executable='motor_node',
+            name='motor_driver',
             output='screen'
         ),
         
         # Wheel Odometry (NO TF - robot_localization will publish TF)
         Node(
             package='odometry',
-            executable='EKF_data_pub',
+            executable='ekf_data_pub',
             name='EKF_data_pub',
             output='screen',
             parameters=[{'publish_tf': False}],  # CRITICAL: Disable TF
@@ -80,6 +153,7 @@ def generate_launch_description():
             executable='sllidar_node',
             name='sllidar_node',
             parameters=[{
+                'channel_type': 'serial',
                 'serial_port': LaunchConfiguration('serial_port'),
                 'serial_baudrate': 460800,
                 'frame_id': 'laser',
@@ -91,29 +165,14 @@ def generate_launch_description():
         ),
         
         # ========== TRANSFORM LAYER ==========
-        
-        # Static TF: base_link → laser
-        Node(
-            package='tf2_ros',
-            executable='static_transform_publisher',
-            name='base_to_laser',
-            arguments=['0', '0', '0.09', '0', '0', '0', 'base_link', 'laser'],
-            output='screen'
-        ),
-        
-        # Static TF: base_link → imu
-        Node(
-            package='tf2_ros',
-            executable='static_transform_publisher',
-            name='base_to_imu',
-            arguments=['0', '0', '0', '0', '0', '0', 'base_link', 'imu'],
-            output='screen'
-        ),
+        # Note: Handled by robot_state_publisher and URDF definition
+        robot_state_publisher_node,
+        joint_state_publisher_node,
         
         # ========== FUSION LAYER ==========
         
         # Robot Localization EKF (fuses wheel + IMU)
-        # THIS publishes the TF (odom→base_link)
+        # THIS publishes the TF (odom→base_footprint)
         Node(
             package='robot_localization',
             executable='ekf_node',
@@ -122,18 +181,18 @@ def generate_launch_description():
             parameters=[{
                 'frequency': 30.0,
                 'sensor_timeout': 1.0,
-                'two_d_mode': True,
+                'two_d_mode': False,  # Changed to False to estimate Z, roll, and pitch
                 'publish_tf': True,  # THIS node publishes TF
                 
                 'odom_frame': 'odom',
-                'base_link_frame': 'base_link',
+                'base_link_frame': 'base_footprint',
                 'world_frame': 'odom',
                 
                 # Wheel odometry input
                 'odom0': '/wheel/odom',
-                'odom0_config': [True,  True,  False,    # x, y position
-                                False, False, True,     # yaw 
-                                True,  True,  False,    # x, y velocity
+                'odom0_config': [False, False, False,    # position
+                                False, False, False,    # yaw orientation (disabled absolute)
+                                True,  False, False,    # x, y velocity (fusing forward velocity)
                                 False, False, True,     # yaw velocity
                                 False, False, False],   # acceleration
                 'odom0_differential': False,
@@ -141,10 +200,10 @@ def generate_launch_description():
                 # IMU input
                 'imu0': '/imu/data',
                 'imu0_config': [False, False, False,    # position
-                              False, False, True,      # yaw (improve orientation)
+                              True,  True,  False,     # roll, pitch orientation (fused absolute roll/pitch)
                               False, False, False,     # velocity
-                              False, False, True,      # yaw velocity
-                              True,  True,  False],    # x,y accel (detect slip)
+                              True,  True,  True,      # roll, pitch, yaw velocity (fused gyro rates)
+                              False, False, False],    # x,y accel (disabled to prevent accelerometer drift)
                 'imu0_differential': False,
                 'imu0_remove_gravitational_acceleration': True,
                 
@@ -157,15 +216,15 @@ def generate_launch_description():
         
         # ========== SLAM LAYER ==========
         
-        # SLAM Toolbox (uses FUSED /odom)
-        Node(
+        # SLAM Toolbox evaluation function for loading existing pose graph
+        OpaqueFunction(function=lambda context: [Node(
             package='slam_toolbox',
             executable='async_slam_toolbox_node',
             name='slam_toolbox',
             output='screen',
             parameters=[{
                 'use_sim_time': False,
-                'base_frame': 'base_link',
+                'base_frame': 'base_footprint',
                 'odom_frame': 'odom',
                 'map_frame': 'map',
                 'scan_topic': '/scan',
@@ -196,16 +255,22 @@ def generate_launch_description():
                 'link_match_minimum_response_fine': 0.1,
                 'link_scan_maximum_distance': 1.5,
                 'correlation_search_space_dimension': 0.5,
-                'correlation_search_space_resolution': 0.01
+                'correlation_search_space_resolution': 0.01,
+                **({'map_file_name': context.perform_substitution(LaunchConfiguration('map_posegraph')),
+                    'map_start_at_dock': False} 
+                   if context.perform_substitution(LaunchConfiguration('map_posegraph')).strip() != '' 
+                   else {})
             }]
-        ),
+        )]),
         
         # RViz
-        Node(
-            package='rviz2',
-            executable='rviz2',
-            name='rviz',
-            arguments=['-d', rviz_config],
-            output='screen'
-        ),
+        rviz_node,
+
+        # Auto-shutdown when RViz exits
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=rviz_node,
+                on_exit=[EmitEvent(event=Shutdown())]
+            )
+        )
     ])

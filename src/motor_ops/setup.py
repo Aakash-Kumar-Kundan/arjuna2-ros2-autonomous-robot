@@ -1,3 +1,5 @@
+import os
+from glob import glob
 from setuptools import find_packages, setup
 
 package_name = 'motor_ops'
@@ -10,18 +12,18 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        (os.path.join('share', package_name, 'launch'), glob(os.path.join('launch', '*launch.[pxy][yma]*'))),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='samartha-s-newrro',
     maintainer_email='work@newrro.in',
-    description='TODO: Package description',
+    description='Arjuna Motor Controller Package',
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [
-            'Arjuna_cmd_vel_sub = motor_ops.Arjuna_cmd_vel_sub:main',
-            'Arjuna_mec_cmd_vel_sub = motor_ops.Arjuna_mec_cmd_vel_sub:main',
-            'Arjuna_Ticks_Pub = motor_ops.Arjuna_Ticks_Pub:main'
+            'motor_node = motor_ops.motor_node:main',
+            'check_TPR = motor_ops.interactive_calibration:main'
         ],
     },
 )
